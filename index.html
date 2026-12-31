@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Subnet Lens | IPv4 calculator</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1521;color:#eff6ff;font:16px/1.55 system-ui}
+main{max-width:740px;margin:auto;padding:6vh 5%}
+h1{letter-spacing:-.05em;font-size:3rem;margin:0 0 1rem}
+small,b,button{color:#55e3bd}
+small{letter-spacing:.18em;font-weight:700}
+input,button,section{border:1px solid #35495c;border-radius:10px;padding:14px}
+input,button{font:inherit}
+input{flex:1;min-width:0;background:#101f30;color:white;font-family:monospace}
+button{cursor:pointer;background:#55e3bd;color:#09221d;font-weight:700}
+button:hover{background:#a6f7dc}
+form div{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+section{margin:22px 0;background:#122234;padding:22px}
+code{display:block;font-size:clamp(11px,3.3vw,21px);color:#ffc372;margin-bottom:10px}
+dt,p,label,footer{color:#b9cadb}
+dd{margin:0;font:600 1rem/1.6 monospace}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:18px}
+#error{color:#ffaca1}
+</style>
+<main>
+<small>IPV4 / NETWORK LAB</small>
+<h1>Subnet Lens</h1>
+<form>
+<label for="cidr">IPv4 address with prefix</label>
+<div><input id="cidr" value="192.168.1.130/26" spellcheck="false" required>
+<button>Calculate</button></div>
+</form>
+<div id="error" role="alert"></div>
+<section aria-live="polite">
+<code><b id="network"></b><span id="host"></span></code>
+<div><b id="n"></b> &middot; <span id="h" style="color:#ffc372"></span></div>
+<dl></dl>
+<p></p>
+</section>
+<footer>Runs offline. Your addresses stay on this device.</footer>
+</main>
+<script src="subnet.js"></script>
+<script>
+const select = q => document.querySelector(q);
+function render() {
+  select("#error").textContent = "";
+  try {
+    const s = subnet(select("#cidr").value);
+    select("#network").textContent = s.bits.slice(0,s.prefix);
+    select("#host").textContent = s.bits.slice(s.prefix);
+    select("#n").textContent = s.prefix + " network bits";
+    select("#h").textContent = (32-s.prefix) + " host bits";
+    const list = select("dl");
+    list.replaceChildren();
+    for (const [label,value] of Object.entries({
+      "Network":s.network + "/" + s.prefix, "Subnet mask":s.mask,
+      "First host":s.first, "Last host":s.last,
+      "Broadcast":s.broadcast || "None", "Host count":s.hosts.toLocaleString("en-US")
+    })) {
+      for (const [tag,text] of [["dt",label],["dd",value]]) {
+        const item = document.createElement(tag);
+        item.textContent = text;
+        list.append(item);
+      }
+    }
+    select("p").textContent = s.prefix === 32 ? "A /32 identifies one address." :
+      s.prefix === 31 ? "On a point-to-point /31 link, both addresses are endpoints." :
+      "The host bits give 2^" + (32-s.prefix) + " = " + s.size.toLocaleString("en-US") +
+      " addresses. Set them all to zero for the network and all to one for the broadcast. Subtract those two to count host slots.";
+    select("section").hidden = false;
+  } catch (e) {
+    select("section").hidden = true;
+    select("#error").textContent = e.message;
+  }
+}
+select("form").onsubmit = event => { event.preventDefault(); render(); };
+select("#cidr").oninput = () => { select("section").hidden = true; select("#error").textContent = ""; };
+render();
+</script>
+</html>
